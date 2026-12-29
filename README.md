@@ -57,7 +57,7 @@
 - 已验证环境：Windows 11，Python 3.13.5，torch 2.15.0+cpu，diffusers 0.43.0。
 - 硬件：纯 CPU 即可（PGD 模式约 536 s/张，ANE 训练约 16 分钟）；内存 8 GB 以上。有 GPU 可换 SD1.5 目标模型对齐论文全规模实验。
 - 依赖文件：`algorithms/liu_anti_reference/requirements.txt`；接口服务另需 `fastapi uvicorn pillow python-multipart`。
-- 权重：ANE 权重 `outputs/ane.pt`（约 82 MB）不随仓库提交，运行 `train_ane.py` 训练 300 步即可得到；PGD 模式不需要任何权重。首次运行脚本会自动从 HuggingFace 下载 tiny-stable-diffusion（约几百 MB，国内可设 `HF_ENDPOINT=https://hf-mirror.com`）。
+- 权重：ANE 权重 `outputs/ane.pt`（约 82 MB）不随仓库提交。两种获取方式：① 百度网盘下载：https://pan.baidu.com/s/【待上传后更新】；② 运行 `train_ane.py` 训练 300 步自行得到（CPU 约 16 分钟）。PGD 模式不需要任何权重。首次运行脚本会自动从 HuggingFace 下载 tiny-stable-diffusion（约几百 MB，国内可设 `HF_ENDPOINT=https://hf-mirror.com`）。
 
 安装（在 `algorithms/liu_anti_reference/` 下）：
 
@@ -99,7 +99,7 @@ pip install fastapi uvicorn pillow python-multipart
 ## 8. 验证与已知限制
 
 - 已做验证：`npm test` 和 `npm run build` 都通过；接口用自己的图片完整跑通过一次，上传、参数传递、结果预览和下载都正常；四种图像变换后的鲁棒性也都测过。
-- 接口状态：本地接口，随 `server.py` 启动可用，仅限本机访问（127.0.0.1）。
+- 接口状态：本地接口随 `server.py` 启动可用（127.0.0.1）；云端接口部署在华为云 ECS（地址部署后更新到 `public/methods/liu_anti_reference.json` 的 `adapter.endpoint`），部署步骤见 `docs/deploy_huawei.md`。
 - 取消与清理：前端取消只会中断等待，服务端这次处理会跑完；结果文件留在 `server_files/` 下，需手动清理。
 - 已知限制：
   - 目标模型用的是 tiny-stable-diffusion（143 万参数），比论文的 SD1.5 小很多，攻击特征距离接近 1.0 有演示尺度的因素，不能直接当成真实人像模型上的数值。要对齐论文规模需换 SD1.5 和真实 ReferenceNet 权重，做法写在 `docs/experiments.md` 第 5 节。
@@ -111,5 +111,6 @@ pip install fastapi uvicorn pillow python-multipart
 ## 9. 附加文档
 
 - [复现实验报告（方法、实验、差距分析）](docs/experiments.md)
+- [华为云部署指南](docs/deploy_huawei.md)
 - [算法代码目录](algorithms/liu_anti_reference/)
 - [方法配置文件](public/methods/liu_anti_reference.json)

@@ -172,7 +172,7 @@ async def process(input_file: UploadFile = File(...),
     pil_out.save(out_img)
     json.dump(report, open(out_json, "w"), ensure_ascii=False, indent=2)
 
-    base = f"http://127.0.0.1:{app.state.port}/files/{task}"
+    base = f"{app.state.public_url}/files/{task}"
     return {
         "message": f"防御处理完成（{mode} 模式，{report['protect_time_s']}s）",
         "artifacts": [
@@ -186,9 +186,16 @@ async def process(input_file: UploadFile = File(...),
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
+    p.add_argument("--host", default="127.0.0.1",
+                   help="云端部署时用 0.0.0.0 对外开放")
     p.add_argument("--port", type=int, default=8300)
+    p.add_argument("--public-url", default=None,
+                   help="结果文件对外地址，如 http://1.2.3.4:8300；"
+                        "默认 http://127.0.0.1:<port>")
     args = p.parse_args()
     app.state.port = args.port
-    print(f"接口地址: http://127.0.0.1:{args.port}/process")
+    app.state.public_url = args.public_url or f"http://127.0.0.1:{args.port}"
+    print(f"接口地址: http://{args.host}:{args.port}/process")
+    print(f"结果地址前缀: {app.state.public_url}")
     print("结果文件在 server_files/ 下，重启服务后可手动清理。")
-    uvicorn.run(app, host="127.0.0.1", port=args.port)
+    uvicorn.run(app, host=args.host, port=args.port)
