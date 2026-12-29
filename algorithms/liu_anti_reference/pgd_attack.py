@@ -43,6 +43,9 @@ def main():
     p.add_argument("--iters", type=int, default=None)
     p.add_argument("--n-images", type=int, default=4)
     p.add_argument("--out", default="outputs")
+    p.add_argument("--harsh", action="store_true",
+                   help="优化链路加入社交平台强压缩增强（加分项改进方案），"
+                        "输出 protected_harsh_*.pt")
     args = p.parse_args()
 
     cfg = yaml.safe_load(open(args.config, encoding="utf-8"))
@@ -53,7 +56,8 @@ def main():
     cond_modules = build_default_modules(cfg["attack"]["token_dim"])
     attack = Attack(target, cond_modules, cfg["loss_pgd"], device,
                     augment=cfg["attack"]["augment"],
-                    t_range=tuple(cfg["attack"]["t_range"]))
+                    t_range=tuple(cfg["attack"]["t_range"]),
+                    harsh=args.harsh)
 
     img_size = cfg["data"]["img_size"]
     ds = SyntheticFaceDataset(args.n_images, img_size, seed=123)
@@ -63,6 +67,7 @@ def main():
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     results = []
+    prefix = "protected_harsh_" if args.harsh else "protected_"
 
     for idx in range(len(ds)):
         image = ds[idx].unsqueeze(0).to(device)
@@ -75,13 +80,14 @@ def main():
         cost = time.time() - t0
         torch.save({"image": image.detach().cpu(),
                     "I_adv": I_adv.detach().cpu()},
-                   out_dir / f"protected_{idx}.pt")
+                   out_dir / f"{prefix}{idx}.pt")
         results.append({"idx": idx, "time_s": round(cost, 2),
                         "final": hist[-1] if hist else {}})
         print(f"[{idx}] PGD {iters} 迭代完成，耗时 {cost:.1f}s")
 
-    json.dump(results, open(out_dir / "pgd_log.json", "w"), indent=2)
-    print(f"保护图已保存至 {out_dir}")
+    log = out_dir / ("pgd_harsh_log.json" if args.harsh else "pgd_log.json")
+    json.dump(results, open(log, "w"), indent=2)
+    print(f"保护图已保存至 {out_dir}（{prefix}*）")
 
 
 if __name__ == "__main__":

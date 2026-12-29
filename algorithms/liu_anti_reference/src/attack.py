@@ -6,23 +6,29 @@
 
 import torch
 
-from .augment import random_augment
+from .augment import random_augment, harsh_augment
 from .losses import AntiReferenceLoss
 
 
 class Attack:
     def __init__(self, target, cond_modules, loss_cfg, device="cpu",
-                 augment=True, t_range=(0, 1000)):
+                 augment=True, t_range=(0, 1000), harsh=False):
         self.target = target
         self.cond_modules = [m.to(device).eval() for m in cond_modules]
         self.criterion = AntiReferenceLoss(**loss_cfg).to(device)
         self.device = device
         self.augment = augment
+        self.harsh = harsh
         self.t_range = t_range
 
     def loss_fn(self, I_adv, I_ref):
         """I_adv: 被保护图（带梯度链）；I_ref: 原图（L_reg 用）。"""
-        x_in = random_augment(I_adv) if self.augment else I_adv
+        if not self.augment:
+            x_in = I_adv
+        elif self.harsh:
+            x_in = harsh_augment(I_adv)
+        else:
+            x_in = random_augment(I_adv)
         x0 = self.target.encode(x_in)
         t = torch.randint(self.t_range[0], self.t_range[1], (1,),
                           device=self.device)

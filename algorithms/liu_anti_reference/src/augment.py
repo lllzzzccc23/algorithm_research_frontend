@@ -61,3 +61,25 @@ def random_augment(x, jpeg=True, crop=True, noise=True, color=True):
     if color and torch.rand(1) < 0.5:
         x = diff_color_jitter(x)
     return x.clamp(0, 1)
+
+
+def harsh_augment(x):
+    """社交平台强压缩链（加分项改进方案用）。
+
+    在原 random_augment 基础上，以更高概率施加接近微信二次压缩强度的
+    变换：低质量 JPEG（q≈30-60）+ 先缩小再放大的分辨率抖动，且可能
+    连续施加两次模拟多次转发。全部可微，梯度可回传到噪声。
+    """
+    x = random_augment(x)
+    if torch.rand(1) < 0.7:
+        scale = 0.7 + 0.2 * torch.rand(1).item()
+        h, w = x.shape[2:]
+        small = F.interpolate(x, size=(int(h * scale), int(w * scale)),
+                              mode="bilinear", align_corners=False)
+        x = F.interpolate(small, size=(h, w), mode="bilinear",
+                          align_corners=False)
+        q = int(torch.randint(30, 61, (1,)))
+        x = diff_jpeg(x, quality=q)
+        if torch.rand(1) < 0.4:  # 模拟转发再压缩
+            x = diff_jpeg(x, quality=q)
+    return x.clamp(0, 1)

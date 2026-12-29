@@ -31,6 +31,7 @@
 | 定量评估（PSNR/SSIM/重构偏差/特征距离/耗时） | 已完成 | `evaluate.py` |
 | 平台 HTTP 接口 | 已完成 | `server.py` |
 | 输入输出样例 | 已完成 | `public/samples/liu_anti_reference/` |
+| 加分项：社交平台二次压缩实验与强压缩增强改进 | 已完成 | `bonus_wechat.py`、`pgd_attack.py --harsh`，结果见 `docs/experiments.md` 第 7 节 |
 
 改动说明：官方代码没有开源，所以没有 baseline 可改，仓库里的代码都是自己按论文写的。为了在 CPU 上能跑动，目标模型换成了 tiny-stable-diffusion，条件模块用的是同原理的轻量代理，训练数据是程序生成的图片。和论文的逐项差异及原因见 `docs/experiments.md` 第 3 节的对照表。
 
@@ -92,6 +93,8 @@ pip install fastapi uvicorn pillow python-multipart
 | 合成人脸样例 2 | [input_2.png](public/samples/liu_anti_reference/input_2.png) | [output_2.png](public/samples/liu_anti_reference/output_2.png) | mode=pgd, strength=0.05 | 同上，可对照看噪声随输入变化 |
 
 4 张测试图的平均结果：PGD 每张 536 秒，PSNR 35.80，SSIM 0.993，攻击特征距离 0.995；ANE 每张 0.057 秒，PSNR 44.18，攻击特征距离 0.994。ANE 比 PGD 快约 9400 倍，攻击效果基本持平。另外把保护后的图做 JPEG 压缩、裁剪缩放、加噪、变色之后再测，攻击效果都还能保持 99% 以上。每张图的详细数据在 `docs/experiments.md` 第 4 节。
+
+加分项探索：针对论文没讨论的社交平台二次压缩场景（微信级 JPEG q=50、多次转发、缩放压缩），用真实 JPEG 做了 7 种条件的定量实验，发现噪声被抹掉 86% 但演示尺度下防御不失效的现象，给出机理分析（噪声存活率 0.144，小模型太脆弱导致 featDist 饱和），并用在优化链路加入强压缩增强的改进方案把噪声存活率提升到 0.224（+56%），不可见性不变。详见 `docs/experiments.md` 第 7 节。
 
 ## 8. 验证与已知限制
 
