@@ -99,7 +99,7 @@ pip install fastapi uvicorn pillow python-multipart
 ## 8. 验证与已知限制
 
 - 已做验证：`npm test` 和 `npm run build` 都通过；接口用自己的图片完整跑通过一次，上传、参数传递、结果预览和下载都正常；四种图像变换后的鲁棒性也都测过。
-- 接口状态：本地接口随 `server.py` 启动可用（127.0.0.1）；云端接口部署在华为云 ECS（地址部署后更新到 `public/methods/liu_anti_reference.json` 的 `adapter.endpoint`），部署步骤见 `docs/deploy_huawei.md`。
+- 接口状态：已部署到华为云 ECS（2 vCPU/4GB，Ubuntu 24.04），接口地址 `http://1.92.114.238:8300/process`，与 `public/methods/liu_anti_reference.json` 的 `adapter.endpoint` 一致，部署当天已用样例图实测通过（ANE 模式 PSNR 44.18 dB、攻击特征距离 0.99）。本地也可以跑：`server.py` 默认监听 127.0.0.1。部署步骤见 `docs/deploy_huawei.md`。验收结束后服务器会释放，接口随之失效。
 - 取消与清理：前端取消只会中断等待，服务端这次处理会跑完；结果文件留在 `server_files/` 下，需手动清理。
 - 已知限制：
   - 目标模型用的是 tiny-stable-diffusion（143 万参数），比论文的 SD1.5 小很多，攻击特征距离接近 1.0 有演示尺度的因素，不能直接当成真实人像模型上的数值。要对齐论文规模需换 SD1.5 和真实 ReferenceNet 权重，做法写在 `docs/experiments.md` 第 5 节。

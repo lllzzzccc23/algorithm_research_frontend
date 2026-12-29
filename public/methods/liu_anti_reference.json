@@ -68,5 +68,5 @@
       "parameters": { "mode": "pgd", "strength": 0.05, "jpeg_test": false }
     }
   ],
-  "adapter": { "type": "http", "endpoint": "http://127.0.0.1:8300/process" }
+  "adapter": { "type": "http", "endpoint": "http://1.92.114.238:8300/process" }
 }
