@@ -56,14 +56,13 @@
 
 - 已验证环境：Windows 11，Python 3.13.5，torch 2.15.0+cpu，diffusers 0.43.0。
 - 硬件：纯 CPU 即可（PGD 模式约 536 s/张，ANE 训练约 16 分钟）；内存 8 GB 以上。有 GPU 可换 SD1.5 目标模型对齐论文全规模实验。
-- 依赖文件：`algorithms/liu_anti_reference/requirements.txt`；接口服务另需 `fastapi uvicorn pillow python-multipart`。
+- 依赖文件：`algorithms/liu_anti_reference/requirements.txt`（含接口服务依赖）。
 - 权重：ANE 权重 `outputs/ane.pt`（约 82 MB）不随仓库提交。两种获取方式：① 百度网盘下载：https://pan.baidu.com/s/1hGP3LjpJEEb01862hVASbA （提取码 `g583`），下载后放到 `algorithms/liu_anti_reference/outputs/ane.pt`；② 运行 `train_ane.py` 训练 300 步自行得到（CPU 约 16 分钟）。PGD 模式不需要任何权重。首次运行脚本会自动从 HuggingFace 下载 tiny-stable-diffusion（约几百 MB，国内可设 `HF_ENDPOINT=https://hf-mirror.com`）。
 
 安装（在 `algorithms/liu_anti_reference/` 下）：
 
 ```bash
 pip install -r requirements.txt
-pip install fastapi uvicorn pillow python-multipart
 ```
 
 ## 6. 启动与运行
