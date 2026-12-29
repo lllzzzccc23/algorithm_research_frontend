@@ -10,7 +10,7 @@
 | 方法 ID | `liu_anti_reference` |
 | 本组仓库与提交分支 | 见本页仓库地址，分支 `liu_submission` |
 
-本方法解决的是参考图被滥用的问题：别人拿你发出去的社交照片当参考图，用 IP-Adapter、AnimateAnyone 这类方法生成以假乱真的内容。我们在发图前给图片加一层人眼几乎看不出来的对抗噪声，别人再用这张图做参考时，生成结果会出现明显偏差。图片、音频、视频素材中本方法只处理图像，目标是"保护效果强"和"速度够快"两头都占：慢速 PGD 模式效果最强，ANE 模式一次前向 0.06 秒出结果。
+这个方法防的是参考图被滥用。比如别人存了你发出去的自拍，拿去喂给 IP-Adapter、AnimateAnyone 这类参考式生成方法，就能批量做出你的换脸内容。做法是在发图之前给图片加一层看不见的对抗噪声：图看着没变，但再拿它当参考图去生成，结果会明显失真。方法只处理图像素材。保护方式有两种，PGD 慢（一张约 9 分钟）但效果最强，ANE 训练好之后一张只要 0.06 秒。
 
 ## 2. 论文与代码来源
 
@@ -32,7 +32,7 @@
 | 平台 HTTP 接口 | 已完成 | `server.py` |
 | 输入输出样例 | 已完成 | `public/samples/liu_anti_reference/` |
 
-对"baseline"的主要改动说明：官方未开源，无 baseline 可改；全部代码为本组按论文撰写。为在 CPU 上跑通，目标模型换成 tiny-stable-diffusion、条件模块用同机理的轻量代理、训练数据用程序合成图片，具体的差异和理由在 `docs/experiments.md` 第 3 节有一张对照表。
+改动说明：官方代码没有开源，所以没有 baseline 可改，仓库里的代码都是自己按论文写的。为了在 CPU 上能跑动，目标模型换成了 tiny-stable-diffusion，条件模块用的是同原理的轻量代理，训练数据是程序生成的图片。和论文的逐项差异及原因见 `docs/experiments.md` 第 3 节的对照表。
 
 ## 4. 输入、输出与参数
 
@@ -80,7 +80,7 @@ pip install fastapi uvicorn pillow python-multipart
 
 算法配置文件：`public/methods/liu_anti_reference.json`。
 
-离线入口（不经过前端）：`live_demo.py` 一分钟内跑完"生成新图→ANE 保护→攻击效果→JPEG 测试"全流程并出图；`demo.py` 生成报告用可视化。
+不走前端也可以直接跑：`live_demo.py` 一分钟左右演示完整流程并保存结果图；`demo.py` 用来生成报告里的对比图。
 
 ## 7. 样例与实际结果
 
@@ -91,19 +91,19 @@ pip install fastapi uvicorn pillow python-multipart
 | 合成人脸样例 1 | [input_1.png](public/samples/liu_anti_reference/input_1.png) | [output_1.png](public/samples/liu_anti_reference/output_1.png) | mode=pgd, strength=0.05 | 两图肉眼无差别（PSNR 35.8 dB），但参考生成结果特征距离 0.995 |
 | 合成人脸样例 2 | [input_2.png](public/samples/liu_anti_reference/input_2.png) | [output_2.png](public/samples/liu_anti_reference/output_2.png) | mode=pgd, strength=0.05 | 同上，可对照看噪声随输入变化 |
 
-4 张测试图的平均指标：PGD 536 s/张、PSNR 35.80、SSIM 0.993、攻击特征距离 0.995；ANE 0.057 s/张、PSNR 44.18、攻击特征距离 0.994，提速约 9400 倍而效果持平。JPEG(q=70)、裁剪缩放、高斯噪声、颜色抖动四种变换后攻击保持率均大于 99%。逐图数据和训练日志见 `docs/experiments.md` 第 4 节。
+4 张测试图的平均结果：PGD 每张 536 秒，PSNR 35.80，SSIM 0.993，攻击特征距离 0.995；ANE 每张 0.057 秒，PSNR 44.18，攻击特征距离 0.994。ANE 比 PGD 快约 9400 倍，攻击效果基本持平。另外把保护后的图做 JPEG 压缩、裁剪缩放、加噪、变色之后再测，攻击效果都还能保持 99% 以上。每张图的详细数据在 `docs/experiments.md` 第 4 节。
 
 ## 8. 验证与已知限制
 
-- 已做验证：`npm test`、`npm run build` 通过；用自己的文件走完整接口流程（multipart 上传 + parameters JSON 解析 + artifacts 下载）；鲁棒性四种变换均测过。
+- 已做验证：`npm test` 和 `npm run build` 都通过；接口用自己的图片完整跑通过一次，上传、参数传递、结果预览和下载都正常；四种图像变换后的鲁棒性也都测过。
 - 接口状态：本地接口，随 `server.py` 启动可用，仅限本机访问（127.0.0.1）。
 - 取消与清理：前端取消只会中断等待，服务端这次处理会跑完；结果文件留在 `server_files/` 下，需手动清理。
 - 已知限制：
-  - 演示目标是 tiny-stable-diffusion（143 万参数），比论文的 SD1.5 小得多，攻击特征距离接近 1.0 属于演示尺度现象，不代表真实人像模型上的数值；扩展到 SD1.5 + 真实 ReferenceNet 权重的路径写在 `docs/experiments.md` 第 5 节。
+  - 目标模型用的是 tiny-stable-diffusion（143 万参数），比论文的 SD1.5 小很多，攻击特征距离接近 1.0 有演示尺度的因素，不能直接当成真实人像模型上的数值。要对齐论文规模需换 SD1.5 和真实 ReferenceNet 权重，做法写在 `docs/experiments.md` 第 5 节。
   - 条件模块是复现注入机理的轻量代理，不含真实 IP-Adapter/ReferenceNet 权重。
-  - 训练数据为程序合成图片，未使用论文的 LAION/CelebA/TikTok。
-  - PGD 模式较慢（CPU 约 9 分钟/张），急用选 ANE。
-  - ANE 权重未提交，需要按第 6 节先训练。
+  - 训练数据是程序生成的图片，没有使用论文的 LAION/CelebA/TikTok。
+  - PGD 模式比较慢，CPU 上约 9 分钟一张，着急就用 ANE。
+  - ANE 权重没有提交，要按第 6 节先跑训练。
 
 ## 9. 附加文档
 
